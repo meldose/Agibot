@@ -1,64 +1,52 @@
-bash <<'ACCEL_CHECK'
+#!/usr/bin/env bash
+# Inspect the MDU accelerometer and any readable IIO acceleration axes.
 shopt -s nullglob
-
 host=$(hostname -s) || exit 1
-kernel=$(uname -r)
+kernel=$(uname -r) || exit 1
 printf 'Computer: %s\nKernel: %s\n' "$host" "$kernel"
-
 if [[ ${host,,} != mdu ]]; then
-    echo "Run this accelerometer check on MDU."
+    echo 'Run this accelerometer check on MDU.' >&2
     exit 1
 fi
 
 device=/sys/bus/i2c/devices/3-0018
-if [[ -d "$device" ]]; then
+if [[ -d $device ]]; then
     printf 'I2C device: %s\n' "${device##*/}"
     for field in name modalias; do
-        [[ -r "$device/$field" ]] || continue
-        printf '%s: %s\n' "$field" "$(cat "$device/$field")"
+        [[ -r $device/$field ]] && printf '%s: %s\n' "$field" "$(cat "$device/$field")"
     done
     if driver=$(readlink "$device/driver"); then
         printf 'Driver: %s\n' "${driver##*/}"
     else
-        echo "Driver: unbound"
+        echo 'Driver: unbound'
     fi
 else
-    echo "The previously observed I2C device 3-0018 is absent."
+    echo 'The previously observed I2C device 3-0018 is absent.'
 fi
-
 printf '\n=== Kernel configuration ===\n'
 if [[ -r /proc/config.gz ]]; then
-    zcat /proc/config.gz | grep -Ei 'BMI08|BMG160'
-elif [[ -r "/boot/config-$kernel" ]]; then
-    grep -Ei 'BMI08|BMG160' "/boot/config-$kernel"
+    zcat /proc/config.gz | grep -Ei 'BMI08|BMG160' || true
+elif [[ -r /boot/config-$kernel ]]; then
+    grep -Ei 'BMI08|BMG160' "/boot/config-$kernel" || true
 else
-    echo "Kernel configuration unavailable"
+    echo 'Kernel configuration unavailable'
 fi
-
 printf '\n=== Accelerometer readings ===\n'
-echo "Keep the robot stationary."
+echo 'Keep the robot stationary.'
 found=0
-passed=0
-
 for iio in /sys/bus/iio/devices/iio:device*; do
-    axes=()
     for axis in x y z; do
         for suffix in raw input; do
-ACCEL_CHECKNVERIFIED: no readable IIO accelerometer axes found."samples."
-Computer: mdu
-Kernel: 6.1.118
-I2C device: 3-0018
-name: bmi088_accel
-modalias: of:NaccelT(null)Cbosch,bmi088_accel
-Driver: unbound
-
-=== Kernel configuration ===
-CONFIG_BMI088_ACCEL=y
-CONFIG_BMI088_ACCEL_SPI=y
-CONFIG_BMG160=y
-CONFIG_BMG160_I2C=y
-CONFIG_BMG160_SPI=y
-
-=== Accelerometer readings ===
-Keep the robot stationary.
-UNVERIFIED: no readable IIO accelerometer axes found.
+            file="$iio/in_accel_${axis}_${suffix}"
+            if [[ -r $file ]] && value=$(cat "$file"); then
+                printf '%s: %s\n' "$file" "$value"
+                found=1
+            fi
+        done
+    done
+done
+if (( ! found )); then
+    echo 'UNVERIFIED: no readable IIO accelerometer axes found.'
+    exit 1
+fi
+echo 'Readings shown above; verify their units and expected values for this sensor.'

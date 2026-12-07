@@ -90,7 +90,7 @@ def answer_weather(command):
     from uuid import uuid4
 
     question = re.fullmatch(
-        r"(?:(?:what is|what's) the )?weather in (.+?)\\??",
+        r"(?:(?:what is|what's) the )?weather in (.+?)\??",
         command.strip(),
         flags=re.IGNORECASE,
     )
@@ -198,7 +198,11 @@ while True:
     if gesture is not None:
         print("\nGenerated task sequence:")
         print(f"1. {gesture[0]}")
-        play_gesture(gesture)
+        print("Confirm clear space and an accessible emergency stop.")
+        if input("Type PLAY to start this motion: ").strip() == "PLAY":
+            play_gesture(gesture)
+        else:
+            print("Cancelled; no motion sent.")
         continue
     if key == "hi":
         command = "say hello"

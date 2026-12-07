@@ -28,6 +28,7 @@ def main():
     parser.add_argument("--degrees", type=float, default=90.0,
                         help="relative angle, 5° to 180° in magnitude (negative reverses direction)")
     parser.add_argument("--execute", action="store_true", help="send angular commands")
+    parser.add_argument("--robot-ip", default="192.168.2.196", help="robot IP for the motion-state check")
     args = parser.parse_args()
     degrees = abs(args.degrees)
     if not 5 <= degrees <= 180:
@@ -38,6 +39,17 @@ def main():
     turn_side = "left" if direction > 0 else "right"
     target = math.radians(degrees)
     timeout = max(10.0, degrees / 2)
+    if args.execute:
+        print("Confirm clear floor space, stable footing, and an accessible emergency stop.")
+        if input("Type TURN to send the movement command: ").strip() != "TURN":
+            print("Cancelled; no movement command sent.")
+            return 1
+        try:
+            from robot_walk import require_motion_state
+            require_motion_state(args.robot_ip)
+        except (ImportError, OSError, ValueError, RuntimeError) as exc:
+            print(f"Cannot start turn: {exc}")
+            return 1
     load_ros_environment(__file__)
 
     os.environ.pop("ROS_LOCALHOST_ONLY", None)

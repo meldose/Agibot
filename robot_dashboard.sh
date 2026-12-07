@@ -41,6 +41,7 @@ live_camera() (
   source "$overlay" || return
   unset ROS_AUTOMATIC_DISCOVERY_RANGE
   export ROS_LOCALHOST_ONLY=0 FASTRTPS_DEFAULT_PROFILES_FILE="$profile"
+  [[ -r "$HOME/robot_live_camera.py" ]] || { echo "Missing $HOME/robot_live_camera.py"; return 1; }
   python3 "$HOME/robot_live_camera.py" "${ROBOT_CAMERA_BIND_IP:-192.168.2.198}"
 )
 
@@ -64,7 +65,7 @@ while true; do
       printf '  5  Measure sensor rates\n  6  Back\n'
       read -rp 'Select a sensor view: ' sensor || break
       case "$sensor" in
-        1) python3 "$HOME/robot_lidar_view.py" ;;
+        1) if [[ -r "$HOME/robot_lidar_view.py" ]]; then python3 "$HOME/robot_lidar_view.py"; else echo "Missing $HOME/robot_lidar_view.py"; fi ;;
         2) live_camera ;;
         3) bash "$details" camera ;;
         4) bash "$plus" browser ;;

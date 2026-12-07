@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measure ankle pitch and roll during a short coordinated locomotion test."""
 
-from test_knees import main
+from knee_test import main
 
 ANKLES = tuple(
     f"{side}_ankle_{axis}_joint"

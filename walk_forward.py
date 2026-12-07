@@ -3,6 +3,8 @@
 
 import argparse
 import json
+import importlib.util
+from pathlib import Path
 import os
 import signal
 import time
@@ -12,6 +14,13 @@ TOPIC = (
     "pb_3Aaimdk_2Eprotocol_2EMotionControlLocomotionVelocityChannel"
 )
 CONTROLLER = "aimrt_motion_control_node"
+
+
+def load_ros_environment(script):
+    """Require the caller to source the robot ROS environment before launch."""
+    if importlib.util.find_spec("rclpy") is None:
+        setup = Path(script).resolve().with_name("env.sh")
+        raise SystemExit(f"ROS 2 is unavailable. On the robot, run: source {setup}")
 
 
 def make_command(wrapper_type, forward, angular=0.0):
@@ -39,6 +48,7 @@ def main():
                         help="normalized movement input (default and maximum 0.10)")
     parser.add_argument("--duration", type=float, default=1.0,
                         help="seconds to command movement (maximum 1)")
+    parser.add_argument("--robot-ip", default="192.168.2.196", help="robot IP for the motion-state check")
     args = parser.parse_args()
     if not 0 < args.scale <= 0.10 or not 0 < args.duration <= 1.0:
         parser.error("use 0 < scale <= 0.10 and 0 < duration <= 1 second")
@@ -53,6 +63,18 @@ def main():
               f"for {args.duration:g} seconds", flush=True)
     if not (args.check or args.execute):
         return 0
+
+    if args.execute:
+        print("Confirm clear floor space, stable footing, and an accessible emergency stop.")
+        if input("Type WALK to send the movement command: ").strip() != "WALK":
+            print("Cancelled; no movement command sent.")
+            return 1
+        try:
+            from robot_walk import require_motion_state
+            require_motion_state(args.robot_ip)
+        except (ImportError, OSError, ValueError, RuntimeError) as exc:
+            print(f"Cannot start walking command: {exc}")
+            return 1
 
     os.environ.pop("ROS_LOCALHOST_ONLY", None)
     os.environ.update(

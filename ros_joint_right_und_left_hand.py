@@ -7,7 +7,7 @@ import os
 import subprocess
 import time
 
-from test_o10_both import NAMES, TOPIC
+from agibot_finger_both import NAMES, TOPIC
 
 BEND_JOINTS = [name for name in NAMES if "_bent" in name]
 PUBLISH_RATE = 5

@@ -63,7 +63,10 @@ def require_motion_state(robot_ip: str) -> None:
     )
     response = requests.post(url, json={}, timeout=5)
     response.raise_for_status()
-    current = response.json().get("info", {}).get("current_action")
+    data = response.json()
+    if str(data.get("header", {}).get("code")) != "0":
+        raise RuntimeError(f"Motion-state RPC failed: {data}")
+    current = data.get("info", {}).get("current_action")
     if current != "MotionControlAction_MOTION":
         raise RuntimeError(f"Robot must be in MOTION state; current state is {current!r}")
 
